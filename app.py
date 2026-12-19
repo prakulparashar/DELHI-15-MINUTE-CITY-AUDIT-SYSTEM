@@ -179,7 +179,8 @@ with tab1:
                 st.error(f"No '{amenity}' found in {district}.")
                 st.stop()
 
-            target_nodes = ox.distance.nearest_nodes(G, pois.geometry.x, pois.geometry.y)
+            pois_proj = pois.to_crs(G.graph["crs"])  # match the graph's projected CRS (UTM, metres)
+            target_nodes = ox.distance.nearest_nodes(G, pois_proj.geometry.x, pois_proj.geometry.y)
             distances = nx.multi_source_dijkstra_path_length(
                 G, set(target_nodes), weight="time"
             )
@@ -195,7 +196,7 @@ with tab1:
             display_df = display_df.drop(columns=["geometry"]).fillna("Unnamed Location")
 
             heatmap_data = [
-                [G.nodes[n]["y"], G.nodes[n]["x"], max(0, 15 - t)]
+                [float(G.nodes[n]["lat"]), float(G.nodes[n]["lon"]), max(0, 15 - t)]
                 for n, t in distances.items()
                 if t <= 20
             ]
